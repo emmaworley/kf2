@@ -1,0 +1,18 @@
+[package]
+name = "server"
+version = "0.1.0"
+edition = "2024"
+
+[build-dependencies]
+# needed to generate schema.graphql at build time for client-side codegen
+async-graphql = { version = "7.2.1", default-features = false }
+
+[dependencies]
+async-graphql = { version = "7.2.1", default-features = false }
+async-graphql-axum = "7.2.1"
+async-graphql-relay = "0.5.0"
+axum = { version = "0.8.9", features = ["http2", "ws"] }
+diesel = { version = "2.4.1", features = ["sqlite"] }
+diesel-async = { version = "0.10.1", features = ["sqlite", "deadpool"] }
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread"] }
+tower-http = { version = "0.7.1", features = ["cors"] }

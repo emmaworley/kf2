@@ -77,16 +77,18 @@ impl Mutation {
         // todo: actually create a session on success
         let pool = ctx.data::<DbPool>().map_err(|e| e.message)?;
 
-        let mut conn = pool.get().await?;
-
         // use closure to mask error reason
         // todo: properly mask record not found / invalid password
         async || -> Result<String> {
-            let (username, password_hash) = users::table
-                .select((users::username, users::password_hash))
-                .filter(lower(users::username).eq(username.to_lowercase()))
-                .first::<(String, PasswordHash)>(&mut conn)
-                .await?;
+            let (username, password_hash) = {
+                // scoped to avoid holding conn when password hashing runs
+                let mut conn = pool.get().await?;
+                users::table
+                    .select((users::username, users::password_hash))
+                    .filter(lower(users::username).eq(username.to_lowercase()))
+                    .first::<(String, PasswordHash)>(&mut conn)
+                    .await?
+            };
             password_hash.verify(password).await?;
             Ok(username)
         }().await.map_err(|_| "login failed".into())

@@ -1,5 +1,4 @@
-DROP INDEX onboarding_token_idx
-ON users;
+DROP INDEX onboarding_token_idx;
 
 ALTER TABLE users
 DROP COLUMN onboarding_token;

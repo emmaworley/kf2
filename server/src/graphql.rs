@@ -1,9 +1,11 @@
 use crate::Result;
+use crate::db::models::{NewUser, PasswordHash};
+use crate::db::schema::{onboarding_tokens, users};
 use crate::db::{DbPool, models::OnboardingTokenHash};
 
 use async_graphql::{Context, EmptySubscription, Object, Schema, SchemaBuilder};
 use diesel::prelude::*;
-use diesel_async::RunQueryDsl;
+use diesel_async::{AsyncConnection, RunQueryDsl};
 
 pub struct Query;
 
@@ -12,33 +14,57 @@ impl Query {
     async fn hello(&self) -> &str {
         "hello world!"
     }
-
-    async fn username_by_onboarding_token(
-        &self,
-        ctx: &Context<'_>,
-        onboarding_token: String,
-    ) -> Result<String> {
-        use crate::schema::users::dsl;
-
-        let pool = ctx.data::<DbPool>().map_err(|e| e.message)?;
-        let mut conn = pool.get().await?;
-
-        let username = dsl::users
-            .filter(dsl::onboarding_token_hash.eq(OnboardingTokenHash::from(onboarding_token)))
-            .select(dsl::username)
-            .first::<String>(&mut conn)
-            .await?;
-
-        Ok(username)
-    }
 }
 
 pub struct Mutation;
 
 #[Object]
 impl Mutation {
-    async fn onboard(&self, _onboarding_token: String, _password: String) -> bool {
-        true
+    async fn onboard(
+        &self,
+        ctx: &Context<'_>,
+        onboarding_token: String,
+        username: String,
+        password: String,
+    ) -> Result<String> {
+        let pool = ctx.data::<DbPool>().map_err(|e| e.message)?;
+
+        let onboarding_token = OnboardingTokenHash::hash(onboarding_token);
+
+        {
+            // scoped to avoid holding conn when password hashing runs
+            let mut conn = pool.get().await?;
+            if !diesel::select(diesel::dsl::exists(
+                onboarding_tokens::table.find(&onboarding_token),
+            ))
+            .get_result(&mut conn)
+            .await?
+            {
+                return Err("onboarding token not found".into());
+            }
+        }
+
+        let password_hash = PasswordHash::hash(password).await?;
+
+        let mut conn = pool.get().await?;
+        conn.transaction(async |conn| {
+            if diesel::delete(onboarding_tokens::table.find(&onboarding_token))
+                .execute(conn)
+                .await?
+                == 0
+            {
+                return Err("onboarding token not found".into());
+            }
+            Ok(diesel::insert_into(users::table)
+                .values(&NewUser {
+                    username: &username,
+                    password_hash: &password_hash,
+                })
+                .returning(users::username)
+                .get_result::<String>(conn)
+                .await?)
+        })
+        .await
     }
 }
 

@@ -1,6 +1,5 @@
 pub mod db;
 pub mod graphql;
-pub mod schema;
 
 use std::fs;
 

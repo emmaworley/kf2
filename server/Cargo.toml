@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+argon2 = "0.6.0"
 async-graphql = { version = "7.2.1", default-features = false }
 async-graphql-axum = "7.2.1"
 axum = { version = "0.8.9", features = ["http2", "ws"] }

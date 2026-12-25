@@ -1,15 +1,21 @@
 use diesel::{expression::AsExpression, pg::Pg, serialize::ToSql, sql_types::Binary};
 use sha2::{Digest, Sha256};
 
-use crate::schema::sql_types::Kf2OnboardingTokenHash;
+use crate::db::schema::sql_types::Kf2OnboardingTokenHash;
 
-#[derive(Debug, AsExpression)]
+#[derive(AsExpression)]
 #[diesel(sql_type = Kf2OnboardingTokenHash)]
 pub struct OnboardingTokenHash([u8; 32]);
 
-impl From<String> for OnboardingTokenHash {
-    fn from(token: String) -> Self {
+impl OnboardingTokenHash {
+    pub fn hash(token: String) -> Self {
         Self(Sha256::digest(token.as_bytes()).into())
+    }
+}
+
+impl std::fmt::Debug for OnboardingTokenHash {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("OnboardingTokenHash([REDACTED])")
     }
 }
 

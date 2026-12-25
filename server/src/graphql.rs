@@ -5,7 +5,13 @@ use crate::db::{DbPool, models::OnboardingTokenHash};
 
 use async_graphql::{Context, EmptySubscription, Object, Schema, SchemaBuilder};
 use diesel::prelude::*;
+use diesel::sql_types::Text;
 use diesel_async::{AsyncConnection, RunQueryDsl};
+
+#[declare_sql_function]
+extern "SQL" {
+    fn lower(x: Text) -> Text;
+}
 
 pub struct Query;
 
@@ -65,6 +71,25 @@ impl Mutation {
                 .await?)
         })
         .await
+    }
+
+    async fn login(&self, ctx: &Context<'_>, username: String, password: String) -> Result<String> {
+        // todo: actually create a session on success
+        let pool = ctx.data::<DbPool>().map_err(|e| e.message)?;
+
+        let mut conn = pool.get().await?;
+
+        // use closure to mask error reason
+        // todo: properly mask record not found / invalid password
+        async || -> Result<String> {
+            let (username, password_hash) = users::table
+                .select((users::username, users::password_hash))
+                .filter(lower(users::username).eq(username.to_lowercase()))
+                .first::<(String, PasswordHash)>(&mut conn)
+                .await?;
+            password_hash.verify(password).await?;
+            Ok(username)
+        }().await.map_err(|_| "login failed".into())
     }
 }
 

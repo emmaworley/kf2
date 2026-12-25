@@ -18,6 +18,12 @@ struct Args {
 
     #[arg(long)]
     write_graphql_schema: Option<String>,
+
+    #[arg(long, default_value = "::")]
+    host: String,
+
+    #[arg(long, default_value_t = 8080)]
+    port: u16,
 }
 
 async fn handle_graphql(
@@ -47,7 +53,7 @@ async fn main() -> Result<()> {
         .with_state(schema)
         .layer(CorsLayer::permissive());
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:1234").await?;
+    let listener = tokio::net::TcpListener::bind((args.host, args.port)).await?;
     axum::serve(listener, app).await?;
 
     Ok(())

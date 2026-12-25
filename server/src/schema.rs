@@ -5,5 +5,6 @@ diesel::table! {
         id -> Integer,
         username -> Text,
         password -> Text,
+        onboarding_token -> Nullable<Text>,
     }
 }

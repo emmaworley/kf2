@@ -1,5 +1,5 @@
-use crate::db::{DbPool, sql_types::OnboardingToken};
 use crate::Result;
+use crate::db::{DbPool, models::OnboardingTokenHash};
 
 use async_graphql::{Context, EmptySubscription, Object, Schema, SchemaBuilder};
 use diesel::prelude::*;
@@ -24,7 +24,7 @@ impl Query {
         let mut conn = pool.get().await?;
 
         let username = dsl::users
-            .filter(dsl::onboarding_token.eq(OnboardingToken::new(onboarding_token))) // todo: this should be the hash of the token
+            .filter(dsl::onboarding_token_hash.eq(OnboardingTokenHash::from(onboarding_token)))
             .select(dsl::username)
             .first::<String>(&mut conn)
             .await?;

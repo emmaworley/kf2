@@ -7,6 +7,7 @@ custom_type_derives = ["diesel::query_builder::QueryId", "Clone"]
 include_views = true
 generate_rust_enum_definitions = true
 custom_enum_derives = ["Clone", "Copy", "PartialEq", "Eq"]
+pg_domains_as_custom_types = ["^kf2_"]
 
 [migrations_directory]
 dir = "migrations"

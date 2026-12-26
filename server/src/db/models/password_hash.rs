@@ -5,8 +5,8 @@ use diesel::deserialize::{FromSql, FromSqlRow};
 use diesel::serialize::IsNull;
 use diesel::{expression::AsExpression, pg::Pg, serialize::ToSql};
 
-use crate::Result;
 use crate::db::schema::sql_types::Kf2PasswordHash;
+use crate::errors::{AuthError, Result};
 
 #[derive(AsExpression, FromSqlRow)]
 #[diesel(sql_type = Kf2PasswordHash)]
@@ -22,9 +22,13 @@ impl PasswordHash {
 
     pub async fn verify(self, password: String) -> Result<()> {
         tokio::task::spawn_blocking(move || {
-            Argon2::default()
-                .verify_password(password.as_bytes(), &self.0)
-                .map_err(|e| e.into())
+            match Argon2::default().verify_password(password.as_bytes(), &self.0) {
+                Ok(_) => Ok(()),
+                Err(argon2::password_hash::Error::PasswordInvalid) => {
+                    Err(AuthError::InvalidCredentials.into())
+                }
+                Err(e) => Err(e.into()),
+            }
         })
         .await?
     }

@@ -1,12 +1,17 @@
 pub mod db;
 pub mod graphql;
+pub mod session;
 
 use std::fs;
 
 use async_graphql_axum::{GraphQLRequest, GraphQLResponse};
 use axum::{Router, extract::State, routing::post};
+use axum_session::{SessionConfig, SessionLayer, SessionNullPool, SessionStore};
+use axum_session_auth::AuthSessionLayer;
 use clap::Parser;
 use tower_http::cors::CorsLayer;
+
+use crate::session::Auth;
 
 pub type Result<V> = std::result::Result<V, Box<dyn std::error::Error + Sync + Send>>;
 
@@ -27,9 +32,10 @@ struct Args {
 
 async fn handle_graphql(
     State(schema): State<graphql::Kf2Schema>,
+    auth: Auth,
     req: GraphQLRequest,
 ) -> GraphQLResponse {
-    schema.execute(req.into_inner()).await.into()
+    schema.execute(req.into_inner().data(auth)).await.into()
 }
 
 #[tokio::main]
@@ -48,9 +54,19 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
+    let session_store =
+        SessionStore::<SessionNullPool>::new(None, SessionConfig::default()).await?;
+
     let app = Router::new()
         .route("/graphql", post(handle_graphql))
-        .with_state(schema_builder.data(db_pool).finish())
+        .with_state(schema_builder.data(db_pool.clone()).finish())
+        .layer(AuthSessionLayer::<
+            session::User,
+            i32,
+            SessionNullPool,
+            db::DbPool,
+        >::new(Some(db_pool.clone())))
+        .layer(SessionLayer::new(session_store))
         .layer(CorsLayer::permissive());
 
     let addr = (args.host, args.port);

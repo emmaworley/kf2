@@ -12,7 +12,7 @@ use axum_session_auth::AuthSessionLayer;
 use clap::Parser;
 use tower_http::cors::CorsLayer;
 
-use crate::{db::DbPool, session::Auth};
+use crate::{db::Pool, session::Auth};
 
 #[derive(Parser)]
 struct Args {
@@ -53,7 +53,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     // safe to unwrap args.database_url: required unless args.write_graphql_schema already made kf2 exit
-    let db_pool = DbPool::establish(&args.database_url.unwrap())?;
+    let db_pool = Pool::establish(&args.database_url.unwrap())?;
 
     let session_store =
         SessionStore::<SessionNullPool>::new(None, SessionConfig::default()).await?;
@@ -61,12 +61,11 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/graphql", post(handle_graphql))
         .with_state(schema_builder.data(db_pool.clone()).finish())
-        .layer(AuthSessionLayer::<
-            session::User,
-            i32,
-            SessionNullPool,
-            DbPool,
-        >::new(Some(db_pool.clone())))
+        .layer(
+            AuthSessionLayer::<session::User, i32, SessionNullPool, Pool>::new(Some(
+                db_pool.clone(),
+            )),
+        )
         .layer(SessionLayer::new(session_store))
         .layer(CorsLayer::permissive());
 

@@ -3,4 +3,4 @@ pub mod models;
 mod pool;
 pub mod schema;
 
-pub use pool::DbPool;
+pub use pool::Pool;

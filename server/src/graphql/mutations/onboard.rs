@@ -1,6 +1,6 @@
 use crate::{
     db::{
-        DbPool,
+        Pool,
         models::{NewUser, OnboardingTokenHash, PasswordHash},
         schema::{onboarding_tokens, users},
     },
@@ -11,7 +11,7 @@ use diesel::prelude::*;
 use diesel_async::{AsyncConnection, RunQueryDsl};
 
 pub async fn onboard(
-    pool: &DbPool,
+    pool: &Pool,
     onboarding_token: String,
     username: String,
     password: String,

@@ -6,18 +6,18 @@ use axum_session_auth::{AuthSession, Authentication};
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 
-use crate::db::{DbPool, schema::users};
+use crate::db::{Pool, schema::users};
 
 #[derive(Debug, Clone)]
 pub struct User {
     pub id: i32,
 }
 
-pub type Auth = AuthSession<User, i32, SessionNullPool, DbPool>;
+pub type Auth = AuthSession<User, i32, SessionNullPool, Pool>;
 
 #[async_trait]
-impl Authentication<User, i32, DbPool> for User {
-    async fn load_user(user_id: i32, pool: Option<&DbPool>) -> anyhow::Result<Self> {
+impl Authentication<User, i32, Pool> for User {
+    async fn load_user(user_id: i32, pool: Option<&Pool>) -> anyhow::Result<Self> {
         let pool = pool.ok_or(anyhow!("db pool missing"))?;
         let mut conn = pool.get().await?;
 

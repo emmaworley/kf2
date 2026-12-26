@@ -1,12 +1,12 @@
 use crate::{
-    db::{DbPool, functions::lower, models::PasswordHash, schema::users},
+    db::{Pool, functions::lower, models::PasswordHash, schema::users},
     errors::{AuthError, Result},
 };
 
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 
-pub async fn login(pool: &DbPool, username: String, password: String) -> Result<(i32, String)> {
+pub async fn login(pool: &Pool, username: String, password: String) -> Result<(i32, String)> {
     // scoped to avoid holding conn when password hashing runs
     let (id, username, password_hash) = {
         let mut conn = pool.get().await?;

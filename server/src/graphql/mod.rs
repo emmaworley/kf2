@@ -1,7 +1,7 @@
 mod mutations;
 mod queries;
 
-use crate::db::DbPool;
+use crate::db::Pool;
 use crate::errors::Kf2Error;
 use crate::session::{Auth, User};
 
@@ -22,7 +22,7 @@ pub struct Query;
 impl Query {
     async fn me(&self, ctx: &Context<'_>) -> async_graphql::Result<Option<String>> {
         let auth = ctx.data::<Auth>()?;
-        let pool = ctx.data::<DbPool>()?;
+        let pool = ctx.data::<Pool>()?;
 
         Ok(match auth.current_user {
             Some(User { id }) => Some(queries::me(pool, id).await?),
@@ -42,7 +42,7 @@ impl Mutation {
         password: String,
     ) -> async_graphql::Result<String> {
         let auth = ctx.data::<Auth>()?;
-        let pool = ctx.data::<DbPool>()?;
+        let pool = ctx.data::<Pool>()?;
 
         let (id, username) = mutations::login(pool, username, password).await?;
         auth.login_user(id);
@@ -66,7 +66,7 @@ impl Mutation {
         password: String,
     ) -> async_graphql::Result<String> {
         let auth = ctx.data::<Auth>()?;
-        let pool = ctx.data::<DbPool>()?;
+        let pool = ctx.data::<Pool>()?;
 
         let (id, username) = mutations::onboard(pool, onboarding_token, username, password).await?;
         auth.login_user(id);
